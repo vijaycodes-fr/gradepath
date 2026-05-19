@@ -1,0 +1,6 @@
+/* App-specific styles - keep minimal, use Tailwind classes instead */
+
+#root {
+  min-height: 100vh;
+  width: 100%;
+}

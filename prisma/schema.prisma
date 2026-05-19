@@ -1,0 +1,311 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  FACULTY
+  STUDENT
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  student      Student?
+  faculty      Faculty?
+  pollsCreated Poll[]
+  coursesTaught Course[]
+}
+
+// Faculty profile - links faculty to their assigned section
+model Faculty {
+  id            String         @id @default(uuid())
+  userId        String         @unique
+  name          String?
+  department    String
+  year          Int
+  section       String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user          User           @relation(fields: [userId], references: [id])
+  announcements Announcement[]
+
+  @@index([department, year, section])
+}
+
+model Student {
+  id             String            @id @default(uuid())
+  userId         String            @unique
+  registerNumber String            @unique
+  name           String?
+  department     String
+  year           Int
+  section        String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  user           User              @relation(fields: [userId], references: [id])
+  academicRecords AcademicRecord[]
+  leetCodeStats  LeetCodeStats?
+  contests       LeetCodeContest[]
+  contestAttendances ContestAttendance[]
+  votes          Vote[]
+  enrollments    Enrollment[]
+  marks          Mark[]
+  attendance     Attendance[]
+  linkStatuses   StudentLinkStatus[]
+
+  @@index([department, year, section])
+}
+
+// Announcements/Links posted by faculty
+model Announcement {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  link        String
+  facultyId   String
+  department  String
+  year        Int
+  section     String
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+
+  faculty     Faculty  @relation(fields: [facultyId], references: [id])
+  statuses    StudentLinkStatus[]
+
+  @@index([department, year, section])
+  @@index([facultyId])
+}
+
+// Track student completion status for announcements
+model StudentLinkStatus {
+  id             String   @id @default(uuid())
+  studentId      String
+  announcementId String
+  completed      Boolean  @default(false)
+  completedAt    DateTime?
+  createdAt      DateTime @default(now())
+
+  student        Student      @relation(fields: [studentId], references: [id])
+  announcement   Announcement @relation(fields: [announcementId], references: [id])
+
+  @@unique([studentId, announcementId])
+  @@index([announcementId])
+}
+
+model AcademicRecord {
+  id        String   @id @default(uuid())
+  studentId String
+  semester  Int
+  gpa       Decimal
+  cgpa      Decimal
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   Student  @relation(fields: [studentId], references: [id])
+
+  @@unique([studentId, semester])
+  @@index([studentId])
+}
+
+model LeetCodeStats {
+  id                    String    @id @default(uuid())
+  studentId             String    @unique
+  username              String
+  totalSolved           Int       @default(0)
+  easySolved            Int       @default(0)
+  mediumSolved          Int       @default(0)
+  hardSolved            Int       @default(0)
+  contestRating         Int?      // Contest rating (e.g., 1505)
+  contestsAttended      Int       @default(0) // Total contests attended
+  lastContestName       String?
+  lastContestDate       DateTime?
+  lastContestStatus     String?   // "ATTENDED" | "NOT_ATTENDED"
+  lastContestProblemsSolved Int?  // Number of problems solved in last contest
+  lastSyncedAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  student               Student   @relation(fields: [studentId], references: [id])
+}
+
+// LeetCode Contest master list
+model Contest {
+  id          String             @id @default(uuid())
+  contestId   String             @unique // LeetCode contest ID
+  name        String
+  type        String             // "Weekly" or "Biweekly"
+  startTime   DateTime
+  endTime     DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  attendances ContestAttendance[]
+
+  @@index([startTime])
+  @@index([type])
+}
+
+// Contest attendance tracking
+model ContestAttendance {
+  id          String    @id @default(uuid())
+  contestId   String
+  studentId   String
+  attended    Boolean   @default(false)
+  rank        Int?
+  score       Float?
+  fetchedAt   DateTime  @default(now()) // Timestamp when participation data was fetched
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  contest     Contest   @relation(fields: [contestId], references: [id])
+  student     Student   @relation(fields: [studentId], references: [id])
+
+  @@unique([contestId, studentId])
+  @@index([studentId])
+  @@index([contestId])
+  @@index([studentId, attended])
+  @@index([fetchedAt])
+}
+
+// Legacy model - keeping for backward compatibility
+model LeetCodeContest {
+  id          String    @id @default(uuid())
+  studentId   String
+  contestName String
+  attended    Boolean
+  rank        Int?
+  score       Float?
+  contestDate DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  student     Student   @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, contestDate])
+}
+
+model Poll {
+  id          String       @id @default(uuid())
+  question    String
+  createdById String
+  expiresAt   DateTime?
+  createdAt   DateTime     @default(now())
+
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  options     PollOption[]
+  votes       Vote[]
+
+  @@index([createdById])
+}
+
+model PollOption {
+  id        String  @id @default(uuid())
+  pollId    String
+  optionText String
+
+  poll      Poll    @relation(fields: [pollId], references: [id])
+  votes     Vote[]
+
+  @@index([pollId])
+}
+
+model Vote {
+  id        String   @id @default(uuid())
+  pollId    String
+  optionId  String
+  studentId String
+  createdAt DateTime @default(now())
+
+  poll      Poll     @relation(fields: [pollId], references: [id])
+  option    PollOption @relation(fields: [optionId], references: [id])
+  student   Student  @relation(fields: [studentId], references: [id])
+
+  @@unique([pollId, studentId])
+  @@index([optionId])
+  @@index([studentId])
+}
+
+model Course {
+  id          String      @id @default(uuid())
+  name        String
+  code        String      @unique
+  facultyId   String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  faculty     User        @relation(fields: [facultyId], references: [id])
+  enrollments Enrollment[]
+  marks       Mark[]
+
+  @@index([facultyId])
+}
+
+model Enrollment {
+  id         String   @id @default(uuid())
+  studentId  String
+  courseId   String
+  createdAt  DateTime @default(now())
+
+  student    Student  @relation(fields: [studentId], references: [id])
+  course     Course   @relation(fields: [courseId], references: [id])
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+}
+
+model Mark {
+  id             String   @id @default(uuid())
+  studentId      String
+  courseId       String?
+  subject        String?
+  assessmentType String   @default("IA-1") // IA-1, IA-2, IA-3, Model Exam, Semester Exam, Internal
+  internalMarks  Int
+  externalMarks  Int
+  totalMarks     Int
+  marks          Int?     // Single marks value for assessment-based entries
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  student        Student  @relation(fields: [studentId], references: [id])
+  course         Course?  @relation(fields: [courseId], references: [id])
+
+  @@unique([studentId, subject, assessmentType])
+  @@index([studentId])
+  @@index([studentId, assessmentType])
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  studentId String
+  subject   String
+  date      DateTime @db.Date
+  present   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   Student  @relation(fields: [studentId], references: [id])
+
+  @@unique([studentId, subject, date])
+  @@index([studentId])
+  @@index([date])
+  @@index([studentId, date])
+}
