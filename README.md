@@ -1,18 +1,29 @@
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=180&section=header&text=gradepath&fontSize=56&fontColor=fff&animation=twinkling&fontAlignY=38&desc=Full-Stack%20College%20Management%20System%20with%20RBAC&descSize=16&descColor=fff&descAlignY=60" />
+<pre>
+                      _                  _   _
+   __ _ _ __ __ _  __| | ___ _ __   __ _| |_| |__
+  / _` | '__/ _` |/ _` |/ _ \ '_ \ / _` | __| '_ \
+ | (_| | | | (_| | (_| |  __/ |_) | (_| | |_| | | |
+  \__, |_|  \__,_|\__,_|\___| .__/ \__,_|\__|_| |_|
+  |___/                     |_|
+</pre>
+
+**A college's academic data — attendance, marks, announcements, and LeetCode form — in one role-aware dashboard.**
+
+Built for **Chennai Institute of Technology**.
 
 <br/>
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
-[![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![Express](https://img.shields.io/badge/Express-5-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://prisma.io)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://postgresql.org)
-[![Prisma](https://img.shields.io/badge/Prisma-2D3748?style=for-the-badge&logo=prisma&logoColor=white)](https://prisma.io)
-[![Tailwind](https://img.shields.io/badge/Tailwind-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
 
-![License](https://img.shields.io/badge/License-MIT-00d4ff?style=flat-square)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen?style=flat-square)
-![PRs](https://img.shields.io/badge/PRs-Welcome-7c3aed?style=flat-square)
+![License](https://img.shields.io/badge/License-ISC-lightgrey?style=flat-square)
+![Roles](https://img.shields.io/badge/roles-Admin·Faculty·Student-00d4ff?style=flat-square&labelColor=18181b)
+![Status](https://img.shields.io/badge/Status-active-brightgreen?style=flat-square&labelColor=18181b)
 
 </div>
 
@@ -20,22 +31,35 @@
 
 ## 📊 What is gradepath?
 
-**gradepath** is a full-stack college management platform that centralizes student academic data in one place. Admins, faculty, and students each get tailored dashboards — attendance, marks, announcements, and competitive programming performance all in one system.
+One system instead of a folder of spreadsheets and a dozen WhatsApp groups. Every user signs in once and lands on a dashboard scoped to their role:
 
-> Built for colleges that are tired of managing students through Excel spreadsheets and WhatsApp groups.
+| Role | Sees / does |
+|:---|:---|
+| 🛠️ **Admin** | manage faculty & students, browse all attendance / marks, run DB sync |
+| 👩‍🏫 **Faculty** | mark attendance, enter marks (single + bulk), post announcement links, watch a section's LeetCode |
+| 🎓 **Student** | own marks, attendance %, announcement checklist, personal LeetCode stats & contest history |
+
+Route guards enforce it on both sides: `RoleRoute` in the SPA, `authorize` middleware on the API. A 401 auto-logs-out; a 403 redirects to *not authorized*.
+
+> Built for colleges tired of managing students through Excel and WhatsApp.
 
 ---
 
-## ✨ Features
+## 📸 The login
 
-- 👥 **Role-Based Access Control** — Admin, Faculty, and Student roles with separate dashboards
-- 📅 **Attendance Tracking** — Mark, view, and export attendance per subject
-- 📝 **Marks Management** — Enter and track internal, mid-term, and final marks
-- 📢 **Announcements** — Faculty and admins broadcast to targeted student groups
-- 💻 **CP Performance** — LeetCode stats integration for competitive programming tracking
-- 📊 **Analytics Dashboard** — Visual charts for academic performance trends
-- 📤 **Report Export** — Download attendance and marks as CSV or PDF
-- 🔐 **Secure Auth** — JWT-based authentication with role-specific route guards
+<img src="docs/screenshots/login.png" alt="gradepath login — CIT branding, role-agnostic sign-in" width="900" />
+
+---
+
+## ✨ What's built
+
+- 🔐 **Auth & RBAC** — bcrypt + JWT; a `Role` enum (`ADMIN` / `FACULTY` / `STUDENT`) drives layout, routes, and API authorization.
+- 📅 **Attendance** — per-student and per-section marking; faculty and admin views; student sees a running percentage.
+- 📝 **Marks** — single and `POST /marks/bulk`; assessment types tracked (see `MIGRATION_SUMMARY.md`).
+- 📢 **Announcement links** — faculty post a link to a `department / year / section`; each student gets a `StudentLinkStatus` they can mark complete.
+- 💻 **LeetCode integration** — `cheerio` scrapes `leetcode.com/contest` and ranking pages; a `node-cron` job (`modules/leetcode/cron.ts`) syncs contest attendance; `LeetCodeStatistics` / `LeetCodeContests` cards + `recharts` graphs on the dashboards. Setup in `LEETCODE_SETUP.md`.
+- 📈 **Dashboards** — `modules/dashboard/` computes GPA and summaries; the SPA renders them with `recharts` + `framer-motion`.
+- 🧰 **Operator scripts** — `scripts/` has seeders (auth users, academic data, LeetCode usernames), migrations (attendance / marks schema), and DB checks.
 
 ---
 
@@ -43,12 +67,34 @@
 
 | Layer | Technology |
 |:---|:---|
-| **Language** | TypeScript |
-| **Frontend** | React, Tailwind CSS, Vite |
-| **Backend** | Node.js, Express |
-| **Database** | PostgreSQL |
-| **ORM** | Prisma |
-| **Auth** | JWT |
+| **Backend** (repo root) | Node.js · Express 5 · TypeScript · `ts-node-dev` |
+| **ORM / DB** | Prisma 6 · PostgreSQL |
+| **Scraping / jobs** | cheerio · axios · node-cron |
+| **Auth** | bcrypt · jsonwebtoken |
+| **Frontend** (`frontend/`) | Vite · React 19 · TypeScript · Tailwind CSS 4 · React Router 7 · recharts · framer-motion |
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    spa["React SPA (Vite)<br/>Admin / Faculty / Student layouts<br/>ProtectedRoute + RoleRoute"]
+    api["Express API :4000<br/>/api  ·  authenticate + authorize middleware"]
+    db[("PostgreSQL<br/>via Prisma")]
+    lc["LeetCode<br/>contest + ranking pages"]
+    cron["node-cron<br/>contest sync"]
+
+    spa -- "axios + Bearer JWT" --> api
+    api --> db
+    api -- "cheerio scrape" --> lc
+    cron --> api
+    cron --> db
+```
+
+Backend modules: `auth · admin · announcements · courses · dashboard · leetcode · performance` (`src/modules/<name>/{routes,controller,service}.ts`).
+
+Prisma models: `User` · `Faculty` · `Student` · `Course` · `Enrollment` · `Mark` · `Attendance` · `AcademicRecord` · `Announcement` · `StudentLinkStatus` · `LeetCodeStats` · `LeetCodeContest` · `ContestAttendance` · `Poll` · `Vote`.
 
 ---
 
@@ -59,53 +105,31 @@
 - Node.js 18+
 - PostgreSQL 14+
 
-### Installation
+### Backend (repo root)
 
 ```bash
 git clone https://github.com/shaktivijayas/gradepath.git
 cd gradepath
+npm install
 
-# Install backend dependencies
-cd server && npm install
+# .env
+echo 'DATABASE_URL=postgresql://user:pass@localhost:5432/gradepath' >> .env
+echo 'JWT_SECRET=change_me' >> .env
+echo 'PORT=4000' >> .env
 
-# Install frontend dependencies
-cd ../client && npm install
+npx prisma migrate dev
+npx ts-node scripts/seed-auth-users.ts     # + seed-academic-data.ts, seed-leetcode-usernames.ts
+npm run dev                                  # http://localhost:4000
 ```
 
-### Environment Variables
-
-**Backend** (`server/.env`):
-```env
-DATABASE_URL=postgresql://user:password@localhost:5432/gradepath
-JWT_SECRET=your_jwt_secret
-PORT=3000
-```
-
-**Frontend** (`client/.env`):
-```env
-VITE_API_URL=http://localhost:3000
-```
-
-### Database Setup
+### Frontend
 
 ```bash
-cd server
-npx prisma migrate dev    # run migrations
-npx prisma db seed        # seed initial data
+cd frontend
+npm install
+echo 'VITE_API_BASE_URL=http://localhost:4000/api' > .env
+npm run dev                                  # http://localhost:5173
 ```
-
-### Run Locally
-
-```bash
-# Terminal 1 — Backend
-cd server && npm run dev
-
-# Terminal 2 — Frontend
-cd client && npm run dev
-```
-
-- Frontend: `http://localhost:5173`
-- Backend API: `http://localhost:3000`
 
 ---
 
@@ -113,45 +137,36 @@ cd client && npm run dev
 
 ```
 gradepath/
-├── client/                  # React frontend
-│   ├── src/
-│   │   ├── components/      # Reusable UI components
-│   │   ├── pages/           # Admin, Faculty, Student pages
-│   │   ├── hooks/           # Custom React hooks
-│   │   └── api/             # API client functions
-│   └── vite.config.ts
-├── server/                  # Node.js backend
-│   ├── src/
-│   │   ├── controllers/     # Route handlers
-│   │   ├── routes/          # API routes
-│   │   ├── middleware/       # Auth, validation
-│   │   └── prisma/          # Schema and migrations
-│   └── package.json
-└── README.md
+├── src/                       # Express + Prisma backend  ("clg-dash")
+│   ├── index.ts               # app bootstrap + LeetCode cron
+│   ├── routes.ts              # mounts every module under /api
+│   ├── middleware/            # authenticate · authorize · roles · errorHandler · notFound
+│   └── modules/               # auth · admin · announcements · courses · dashboard · leetcode · performance
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
+├── scripts/                   # seeders, schema migrations, DB checks, LeetCode parsing tests
+├── frontend/                  # Vite + React 19 SPA
+│   └── src/
+│       ├── layouts/           # AdminLayout · FacultyLayout · StudentLayout
+│       ├── routes/            # ProtectedRoute · RoleRoute
+│       ├── pages/             # Login · *Dashboard · faculty/* · student/* · Profile
+│       ├── components/        # LeetCodeCard/Contests/Statistics · Stat/SectionCard · ui/
+│       ├── services/          # dashboard.ts · leetcode.ts
+│       └── api/axios.ts       # base URL + JWT interceptor + 401/403 handling
+├── LEETCODE_SETUP.md · LEETCODE_IMPLEMENTATION*.md · MIGRATION_SUMMARY.md
 ```
 
 ---
 
-## 🏗️ Role Architecture
+## 📄 License
 
-```
-                        gradepath
-                            │
-          ┌─────────────────┼─────────────────┐
-          │                 │                 │
-       Admin             Faculty           Student
-          │                 │                 │
-   Manage Users      Mark Attendance     View Marks
-   View Reports      Enter Marks        View Attendance
-   Announcements     Announcements      CP Performance
-```
+`ISC` (declared in the root `package.json`). No `LICENSE` file is committed.
 
 ---
-
-## 👨‍💻 Author
-
-**Shakti Vijay A S** — [GitHub](https://github.com/shaktivijayas) · [LinkedIn](https://www.linkedin.com/in/shaktidev/)
 
 <div align="center">
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=100&section=footer&animation=twinkling" />
+
+`📊 one dashboard, three roles, zero spreadsheets`
+
 </div>
